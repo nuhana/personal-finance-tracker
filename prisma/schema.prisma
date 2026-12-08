@@ -24,6 +24,9 @@ model User {
   email        String        @unique
   name         String?
   image        String?
+  // bcrypt hash; null for accounts that can't sign in with a password (e.g. the demo user)
+  passwordHash String?
+  createdAt    DateTime      @default(now())
   accounts     Account[]
   categories   Category[]
   budgets      Budget[]
