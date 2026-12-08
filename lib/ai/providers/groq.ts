@@ -32,7 +32,9 @@ export const groqProvider: AiProvider = {
     }
 
     if (!res.ok) {
-      throw new Error(`Groq request failed (${res.status}): ${await res.text()}`);
+      throw new Error(
+        `Groq request failed (${res.status}): ${await res.text()}`
+      );
     }
 
     const data = await res.json();

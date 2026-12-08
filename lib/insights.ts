@@ -41,10 +41,7 @@ async function expensesByCategory(userId: string, from: Date, to: Date) {
   });
 
   return new Map(
-    groups.map((g) => [
-      g.categoryId,
-      Math.abs(g._sum.amount?.toNumber() ?? 0),
-    ])
+    groups.map((g) => [g.categoryId, Math.abs(g._sum.amount?.toNumber() ?? 0)])
   );
 }
 

@@ -1,6 +1,10 @@
 import { geminiProvider } from "./providers/gemini";
 import { groqProvider } from "./providers/groq";
-import { AiRateLimitError, type AiProvider, type StructuredRequest } from "./types";
+import {
+  AiRateLimitError,
+  type AiProvider,
+  type StructuredRequest,
+} from "./types";
 
 export { AiRateLimitError } from "./types";
 
@@ -44,8 +48,14 @@ export async function generateJson(
       const result = await provider.generateJson(request);
       // A reply like `null` or `"text"` is a failed answer, not a valid one,
       // so treat it as an error and try the next provider.
-      if (typeof result !== "object" || result === null || Array.isArray(result)) {
-        throw new Error(`Expected a JSON object, got ${JSON.stringify(result)}`);
+      if (
+        typeof result !== "object" ||
+        result === null ||
+        Array.isArray(result)
+      ) {
+        throw new Error(
+          `Expected a JSON object, got ${JSON.stringify(result)}`
+        );
       }
       return result as Record<string, unknown>;
     } catch (error) {
@@ -55,5 +65,7 @@ export async function generateJson(
     }
   }
 
-  throw allRateLimited ? lastError : new Error("All AI providers failed", { cause: lastError });
+  throw allRateLimited
+    ? lastError
+    : new Error("All AI providers failed", { cause: lastError });
 }

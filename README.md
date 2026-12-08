@@ -14,14 +14,14 @@ A full-stack personal finance tracker built with Next.js, Prisma and PostgreSQL.
 
 ## Tech Stack
 
-| Area | Tools |
-| --- | --- |
-| Frontend | Next.js 14 (App Router), React, TypeScript, Tailwind CSS v4, TanStack React Query, React Hook Form + Zod, Recharts |
-| UI components | [shadcn/ui](https://ui.shadcn.com) (Button, Card, Dialog, Input, Label, Select, Textarea) with lucide-react icons |
-| Backend | Next.js route handlers (REST), Prisma ORM, PostgreSQL (Neon in production) |
-| AI | Groq and Google Gemini (`@google/genai`), tried in order with automatic fallback |
-| Hosting | Vercel |
-| Auth | NextAuth (planned) |
+| Area          | Tools                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Frontend      | Next.js 14 (App Router), React, TypeScript, Tailwind CSS v4, TanStack React Query, React Hook Form + Zod, Recharts |
+| UI components | [shadcn/ui](https://ui.shadcn.com) (Button, Card, Dialog, Input, Label, Select, Textarea) with lucide-react icons  |
+| Backend       | Next.js route handlers (REST), Prisma ORM, PostgreSQL (Neon in production)                                         |
+| AI            | Groq and Google Gemini (`@google/genai`), tried in order with automatic fallback                                   |
+| Hosting       | Vercel                                                                                                             |
+| Auth          | NextAuth (planned)                                                                                                 |
 
 ---
 
@@ -32,7 +32,7 @@ A full-stack personal finance tracker built with Next.js, Prisma and PostgreSQL.
 - **Wallet:** the current balance, updated automatically by every transaction
 - **Transactions:** a list of all transactions, plus an Add Transaction dialog for income and expenses with form validation
 - **Categories:** pick a category from a dropdown that only shows categories of the selected type (Income or Expense)
-- **AI category suggestions:** **Suggest with AI** picks one of *your* categories from the transaction note. You can always change it or pick one yourself.
+- **AI category suggestions:** **Suggest with AI** picks one of _your_ categories from the transaction note. You can always change it or pick one yourself.
 - **Monthly cash flow:** income vs. expenses per month, as a chart on the dashboard
 - **AI spending insights:** a dashboard card compares this month's spending so far with the same days of last month, overall and per category, and has the AI summarize the changes
 
@@ -80,17 +80,20 @@ Client component
 The AI only **chooses** and **phrases**. The app makes the decisions and does the maths.
 
 **Category suggestions** (`POST /api/ai/categorize`)
+
 - Only category **names** are sent to the model, never database IDs or other user data.
 - A JSON schema limits the answer to the user's category names (or `null`).
 - The server then checks the answer anyway: the name **and** the type must match a real category, and only then is it mapped back to an ID.
 - If the user already chose Income or Expense, the AI never overrides that choice.
 
 **Spending insights** (`POST /api/ai/insights`)
-- `getSpendingStats()` computes every figure in code. It compares month-to-date spending with the *same elapsed time* of last month, so a half-finished month isn't compared with a whole one.
+
+- `getSpendingStats()` computes every figure in code. It compares month-to-date spending with the _same elapsed time_ of last month, so a half-finished month isn't compared with a whole one.
 - The model gets only those precomputed facts (category names and totals) and turns them into sentences.
 - Any sentence that contains a number not found in the facts is dropped. If the summary is dropped, the app writes its own.
 
 **Providers** (`lib/ai/`)
+
 - Routes call one function, `generateJson()`, never an AI SDK directly.
 - Providers are tried in order (Groq first by default, then Gemini). The next provider is tried when one fails or is rate limited.
 - AI features run only when the user clicks a button, to stay within rate limits. If every provider fails, the rest of the app keeps working and categories can still be picked by hand.
@@ -153,15 +156,15 @@ Open http://localhost:3000.
 
 ## Scripts
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the development server |
-| `npm run build` | Apply migrations (`prisma migrate deploy`), then build the app |
-| `npm start` | Serve the production build |
-| `npm run lint` | Run ESLint |
+| Command                                | Description                                                        |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| `npm run dev`                          | Start the development server                                       |
+| `npm run build`                        | Apply migrations (`prisma migrate deploy`), then build the app     |
+| `npm start`                            | Serve the production build                                         |
+| `npm run lint`                         | Run ESLint                                                         |
 | `npx prisma migrate dev --name <name>` | Create and apply a migration after changing `prisma/schema.prisma` |
-| `npx prisma db seed` | Seed the demo data |
-| `npx prisma studio` | Browse the database |
+| `npx prisma db seed`                   | Seed the demo data                                                 |
+| `npx prisma studio`                    | Browse the database                                                |
 
 ---
 
@@ -174,16 +177,16 @@ Open http://localhost:3000.
 
 ## API
 
-| Method | Route | Description |
-| --- | --- | --- |
-| GET | `/api/wallet` | The current user's wallet and balance |
-| GET | `/api/transactions` | All transactions, newest first |
-| POST | `/api/transactions` | Create a transaction `{ type, amount, date?, note?, categoryId? }` and update the wallet balance |
-| GET | `/api/categories` | The current user's categories, sorted by name |
-| GET | `/api/analytics/monthly` | Monthly income and expense totals |
-| POST | `/api/ai/categorize` | Suggest a category for `{ note, type? }`. Returns `{ type, categoryId, categoryName }` |
-| POST | `/api/ai/insights` | Compare this month's spending so far with the same days of last month. Returns `{ summary, insights, stats }` |
-| GET | `/api/accounts` | The current user's accounts |
+| Method | Route                    | Description                                                                                                   |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/wallet`            | The current user's wallet and balance                                                                         |
+| GET    | `/api/transactions`      | All transactions, newest first                                                                                |
+| POST   | `/api/transactions`      | Create a transaction `{ type, amount, date?, note?, categoryId? }` and update the wallet balance              |
+| GET    | `/api/categories`        | The current user's categories, sorted by name                                                                 |
+| GET    | `/api/analytics/monthly` | Monthly income and expense totals                                                                             |
+| POST   | `/api/ai/categorize`     | Suggest a category for `{ note, type? }`. Returns `{ type, categoryId, categoryName }`                        |
+| POST   | `/api/ai/insights`       | Compare this month's spending so far with the same days of last month. Returns `{ summary, insights, stats }` |
+| GET    | `/api/accounts`          | The current user's accounts                                                                                   |
 
 `POST /api/categories`, `/api/budgets` and `PATCH`/`DELETE /api/transactions/[id]` currently return placeholder responses.
 

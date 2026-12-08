@@ -6,9 +6,8 @@
     "source.fixAll": "never",
     "source.fixAll.eslint": "never"
   },
-"prettier.enable": true,
+  "prettier.enable": true,
   "eslint.format.enable": true,
-
 
   "[typescriptreact]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
