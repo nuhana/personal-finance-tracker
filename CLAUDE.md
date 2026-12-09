@@ -12,7 +12,7 @@ npm start                # serve the production build
 npm run lint             # eslint .
 npx prisma migrate dev --name <name>   # create/apply a migration after editing prisma/schema.prisma
 npx prisma db seed       # runs prisma/seed.ts via tsx (demo user + "Main Wallet" account + default categories)
-npm run seed:demo        # prisma/seed-demo.ts: RESETS the demo user's transactions to ~4 months of sample data, recalculates the balance
+npm run seed:demo        # RESETS the demo user's transactions to ~4 months of sample data (resetDemoData in lib/demo-data.ts)
 npx dotenv -e .env.production.local -- npm run seed:demo   # same, against production (prints the target DB host first)
 npx prisma studio        # browse the database
 ```
@@ -51,6 +51,7 @@ Rules for new code:
 - **Sign-up** is `POST /api/register`; its zod rules live in `lib/validation/register.ts` and are shared with `components/auth/RegisterForm.tsx`. It creates the user, wallet and default categories (`lib/default-data.ts`) in one nested write.
 - Login and logout call `queryClient.clear()` so cached data never crosses users.
 - `session.user.id` is typed in `types/next-auth.d.ts`.
+- **Demo reset:** `vercel.json` runs a daily Vercel Cron Job (03:00 UTC) against `GET /api/cron/reset-demo`, which calls `resetDemoData()` from `lib/demo-data.ts` (shared with `prisma/seed-demo.ts`). The route is not session-protected; it requires `Authorization: Bearer $CRON_SECRET` (constant-time compare) and refuses everything when `CRON_SECRET` is unset. Sample dates are relative to the run date, and today's items are included so the 1st of a month isn't empty.
 
 `POST /api/categories`, `/api/budgets` and `/api/transactions/[id]` are still placeholders without the auth check; add it when implementing them.
 
