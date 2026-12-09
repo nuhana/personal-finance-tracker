@@ -1,4 +1,4 @@
-import { getCurrentUserId } from "@/lib/current-user";
+import { getCurrentUserId, unauthorized } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { AiRateLimitError, generateJson } from "@/lib/ai";
 import { NextResponse } from "next/server";
@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 export async function POST(req: Request) {
   try {
     const userId = await getCurrentUserId();
+    if (!userId) return unauthorized();
     const body = await req.json();
 
     const note = typeof body.note === "string" ? body.note.trim() : "";

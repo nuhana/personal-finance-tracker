@@ -9,6 +9,9 @@
   "prettier.enable": true,
   "eslint.format.enable": true,
 
+  // The project uses Prisma 5; the extension defaults to Prisma 7 rules.
+  "prisma.pinToPrisma6": true,
+
   "[typescriptreact]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },

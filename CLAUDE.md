@@ -15,7 +15,9 @@ npx prisma db seed       # runs prisma/seed.ts via tsx (demo user + "Main Wallet
 npx prisma studio        # browse the database
 ```
 
-There is no test suite. Environment variables (`.env`): `DATABASE_URL` (PostgreSQL), `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, plus AI keys `GEMINI_API_KEY` / `GROQ_API_KEY` (at least one) and optional `AI_PROVIDERS` (fallback order, default `groq,gemini`). AI calls go through `generateJson()` in `lib/ai/index.ts`, which tries each configured provider in `lib/ai/providers/` in order; routes should not call an AI SDK directly. Deployed on Vercel (`.vercel/`). Production env vars live in `.env.production.local` (git-ignored); `dotenv-cli` is installed to run commands against it, e.g. `npx dotenv -e .env.production.local -- prisma migrate deploy`. The README mentions `.env.example`, but that file does not exist.
+There is no test suite. `npm run format` / `npm run format:check` run Prettier over the repo. Local development uses Postgres.app (PostgreSQL 19, binaries in `/Applications/Postgres.app/Contents/Versions/latest/bin`) with the `financedb` database on `localhost:5432`. Environment variables (`.env`): `DATABASE_URL` (PostgreSQL), `NEXTAUTH_URL`, `NEXTAUTH_SECRET` (required: it signs session cookies), plus AI keys `GEMINI_API_KEY` / `GROQ_API_KEY` (at least one) and optional `AI_PROVIDERS` (fallback order, default `groq,gemini`). AI calls go through `generateJson()` in `lib/ai/index.ts`, which tries each configured provider in `lib/ai/providers/` in order; routes should not call an AI SDK directly. Deployed on Vercel (`.vercel/`). Production env vars live in `.env.production.local` (git-ignored); `dotenv-cli` is installed to run commands against it, e.g. `npx dotenv -e .env.production.local -- prisma migrate deploy`. There is no `.env.example`; the README's "Configure environment variables" section lists the variables.
+
+Tooling versions: the project pins Prisma **5.21** and TypeScript **5.9**. VS Code's bundled TypeScript (6.x) and the Prisma extension (Prisma 7 rules) are newer, which is why `tsconfig.json` has no `baseUrl` (deprecated in TS 6; `paths` works without it) and `.vscode/settings.json` sets `prisma.pinToPrisma6`. Don't "fix" `url = env("DATABASE_URL")` in the schema for Prisma 7.
 
 Lint caveat: ESLint 9 is installed but config lives in the legacy-format `.eslint.json` (no `eslint.config.*` flat config), so `npm run lint` may not pick it up.
 
@@ -34,7 +36,21 @@ client component → React Query (`useQuery`/`useMutation`) → fetch helper in 
 
 ### Auth / current user
 
-Authentication is not implemented. `getCurrentUserId()` in `lib/current-user.ts` returns the hard-coded demo user ID `cmi5zz74k00007q4skczcm7ad`, which is the same ID `prisma/seed.ts` creates. API routes should call `getCurrentUserId()` rather than hard-coding the ID (`app/api/accounts/route.ts` still hard-codes it). `lib/auth.ts` and `app/api/auth/[...nextauth]/route.ts` are placeholders for the planned NextAuth integration.
+NextAuth **v4** (`lib/auth.ts`, served by `app/api/auth/[...nextauth]/route.ts`) with JWT sessions and two Credentials providers:
+
+- `"credentials"`: email + password. Passwords are hashed with Argon2id via `lib/password.ts` (`@node-rs/argon2`, a native module listed in `serverComponentsExternalPackages` in `next.config.js`, or the build fails). An unknown email still runs a hash check against `getDummyHash()` so timing doesn't reveal registered emails; keep that.
+- `"demo"`: no input, signs in only as `DEMO_USER_ID` (`lib/default-data.ts`, created by `prisma/seed.ts`). The demo user has `passwordHash = null`, so it can never log in with a password.
+
+Rules for new code:
+
+- **API routes** must start with `const userId = await getCurrentUserId(); if (!userId) return unauthorized();` (both from `lib/current-user.ts`) and scope every query by `userId`. `getCurrentUserId()` returns `null` instead of throwing because routes wrap their bodies in `try/catch` that turn errors into 500s. Never hard-code a user ID.
+- **Pages** are protected by `middleware.ts` (`withAuth`), which redirects to `/login?callbackUrl=…`. Its matcher skips `/api/` (routes answer 401 themselves), `/login`, `/register` and files with an extension. `app/(dashboard)/layout.tsx` re-checks the session and passes `session.user` to the sidebar.
+- **Redirects after login** must go through `safeRedirectPath()` (`lib/safe-redirect.ts`) to prevent open redirects.
+- **Sign-up** is `POST /api/register`; its zod rules live in `lib/validation/register.ts` and are shared with `components/auth/RegisterForm.tsx`. It creates the user, wallet and default categories (`lib/default-data.ts`) in one nested write.
+- Login and logout call `queryClient.clear()` so cached data never crosses users.
+- `session.user.id` is typed in `types/next-auth.d.ts`.
+
+`POST /api/categories`, `/api/budgets` and `/api/transactions/[id]` are still placeholders without the auth check; add it when implementing them.
 
 ### Domain model (`prisma/schema.prisma`)
 

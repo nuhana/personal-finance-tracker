@@ -1,4 +1,4 @@
-import { getCurrentUserId } from "@/lib/current-user";
+import { getCurrentUserId, unauthorized } from "@/lib/current-user";
 import { getSpendingStats, type SpendingStats } from "@/lib/insights";
 import { AiRateLimitError, generateJson } from "@/lib/ai";
 import { NextResponse } from "next/server";
@@ -40,6 +40,7 @@ function numbersIn(text: string) {
 export async function POST() {
   try {
     const userId = await getCurrentUserId();
+    if (!userId) return unauthorized();
     const stats = await getSpendingStats(userId);
 
     if (stats.totalCurrent === 0 && stats.totalPrevious === 0) {

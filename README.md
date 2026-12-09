@@ -21,7 +21,7 @@ A full-stack personal finance tracker built with Next.js, Prisma and PostgreSQL.
 | Backend       | Next.js route handlers (REST), Prisma ORM, PostgreSQL (Neon in production)                                         |
 | AI            | Groq and Google Gemini (`@google/genai`), tried in order with automatic fallback                                   |
 | Hosting       | Vercel                                                                                                             |
-| Auth          | NextAuth (planned)                                                                                                 |
+| Auth          | NextAuth v4 (email + password, JWT sessions), Argon2id password hashing (`@node-rs/argon2`)                        |
 
 ---
 
@@ -29,6 +29,7 @@ A full-stack personal finance tracker built with Next.js, Prisma and PostgreSQL.
 
 ### Implemented
 
+- **Accounts:** sign up and log in with email and password, or click **Try the demo** to explore without signing up. Every user only ever sees their own data.
 - **Wallet:** the current balance, updated automatically by every transaction
 - **Transactions:** a list of all transactions, plus an Add Transaction dialog for income and expenses with form validation
 - **Categories:** pick a category from a dropdown that only shows categories of the selected type (Income or Expense)
@@ -44,7 +45,7 @@ A full-stack personal finance tracker built with Next.js, Prisma and PostgreSQL.
 
 ### Planned
 
-- Authentication with NextAuth
+- Rate limiting for login and sign-up
 - Recurring transactions
 - Search and filtering
 - User settings
@@ -66,6 +67,16 @@ Client component
   → Prisma client (lib/prisma.ts)
   → PostgreSQL
 ```
+
+### Authentication
+
+- **NextAuth v4** with two sign-in methods: email and password, and a **demo** login that can only sign in as the seeded demo user. The demo user has no password, so it can't be reached by guessing one.
+- **Passwords** are hashed with **Argon2id** (the algorithm OWASP recommends first). A login with an unknown email still runs a hash check, so response times don't reveal which emails are registered, and both cases show the same "Invalid email or password" message.
+- **Sign-up** (`POST /api/register`) creates the user, their wallet and their default categories in **one** database write. The email's unique index catches two sign-ups with the same email at the same moment.
+- **Sessions** are signed JWT cookies, so checking one needs no database query.
+- **Every API route** reads the user from the session via `getCurrentUserId()` and returns **401** when there is none; every query is scoped by that user's ID.
+- **Pages** are protected by `middleware.ts`, which sends logged-out visitors to `/login?callbackUrl=…`. The callback URL is checked so it can only point to a page on this site (no open redirect).
+- **Logging out** clears the React Query cache, so the next person on the same browser can't see the previous user's data.
 
 ### Transactions and the wallet balance
 
@@ -123,7 +134,7 @@ Create a `.env` file in the project root:
 ```bash
 DATABASE_URL="postgresql://user:password@localhost:5432/finance_tracker"
 NEXTAUTH_URL="http://localhost:3000"
-NEXTAUTH_SECRET="any-random-string"
+NEXTAUTH_SECRET="generate-with: openssl rand -base64 32"   # signs session cookies; keep it secret
 
 # At least one AI key is required for the AI features
 GROQ_API_KEY="your-groq-api-key"
@@ -139,10 +150,10 @@ GEMINI_API_KEY="your-gemini-api-key"
 
 ```bash
 npx prisma migrate dev   # create the tables
-npx prisma db seed       # demo user, "Main Wallet" account and demo categories
+npx prisma db seed       # demo user, "Main Wallet" account and default categories
 ```
 
-> Authentication is not implemented yet, so the app always runs as the seeded demo user.
+The seed creates the demo user used by **Try the demo**. To use your own account, sign up at `/register`.
 
 ### 4. Start the app
 
@@ -170,15 +181,19 @@ Open http://localhost:3000.
 
 ## Deployment (Vercel)
 
-1. Add the environment variables above in **Vercel → Settings → Environment Variables**, with `DATABASE_URL` pointing at your hosted database.
+1. Add the environment variables above in **Vercel → Settings → Environment Variables**, with `DATABASE_URL` pointing at your hosted database, `NEXTAUTH_URL` set to your site's URL, and a new `NEXTAUTH_SECRET` (not the one you use locally). Without `NEXTAUTH_SECRET`, nobody can log in.
 2. Deploy. The build command runs `prisma migrate deploy`, so **the database must be reachable during the build**. A `P1001: Can't reach database server` error means Vercel couldn't connect. Check the URL, and whether your database host allows connections from outside.
 
 ---
 
 ## API
 
+All routes except `/api/register` and `/api/auth/*` require a logged-in user and return `401` otherwise.
+
 | Method | Route                    | Description                                                                                                   |
 | ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/register`          | Create an account `{ name?, email, password }` with a wallet and default categories                           |
+| \*     | `/api/auth/*`            | NextAuth: log in, log out, session                                                                            |
 | GET    | `/api/wallet`            | The current user's wallet and balance                                                                         |
 | GET    | `/api/transactions`      | All transactions, newest first                                                                                |
 | POST   | `/api/transactions`      | Create a transaction `{ type, amount, date?, note?, categoryId? }` and update the wallet balance              |
@@ -195,15 +210,21 @@ Open http://localhost:3000.
 ## Project Structure
 
 ```
+middleware.ts           # sends logged-out visitors to /login
+
 app/
-├── (dashboard)/        # pages that share the sidebar layout
+├── (dashboard)/        # pages that share the sidebar layout (logged-in only)
 │   ├── dashboard
 │   ├── wallet
 │   ├── transactions
 │   ├── categories
 │   ├── budgets
 │   └── settings
+├── login
+├── register
 └── api/
+    ├── auth/[...nextauth]
+    ├── register
     ├── wallet
     ├── transactions
     ├── categories
@@ -215,6 +236,7 @@ app/
 
 components/
 ├── analytics
+├── auth                # login and sign-up forms
 ├── dashboard
 ├── layout
 ├── providers
@@ -225,8 +247,13 @@ components/
 lib/
 ├── ai/                 # generateJson() + Groq and Gemini providers
 ├── api/                # client-side fetch helpers and DTO types
+├── validation/         # zod schemas shared by forms and API routes
+├── auth.ts             # NextAuth options (password + demo login)
+├── current-user.ts     # getCurrentUserId() from the session, unauthorized()
+├── password.ts         # Argon2id hashing
+├── safe-redirect.ts    # only allows redirects to pages on this site
+├── default-data.ts     # default wallet/categories, demo user ID
 ├── insights.ts         # month-over-month spending stats
-├── current-user.ts     # demo user until auth is added
 └── prisma.ts           # shared Prisma client
 
 prisma/
@@ -239,7 +266,9 @@ prisma/
 
 ## Known Limitations
 
-- No authentication yet; every request runs as the demo user.
+- No rate limiting on login and sign-up yet.
+- The demo account is shared by everyone who uses it, and its data isn't reset automatically.
+- No password reset or email verification yet.
 - Transactions can't be edited or deleted yet.
 - The monthly analytics chart isn't refreshed automatically after adding a transaction.
 - There is no automated test suite yet.

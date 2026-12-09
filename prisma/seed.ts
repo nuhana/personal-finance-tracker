@@ -1,17 +1,21 @@
 import { PrismaClient } from "@prisma/client";
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_WALLET,
+  DEMO_USER_ID,
+} from "../lib/default-data";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const userId = "cmi5zz74k00007q4skczcm7ad";
-
+  // The demo user has no password; it signs in through the "demo" provider.
   const user = await prisma.user.upsert({
     where: {
-      id: userId,
+      id: DEMO_USER_ID,
     },
     update: {},
     create: {
-      id: userId,
+      id: DEMO_USER_ID,
       email: "demo@finance-tracker.com",
       name: "Demo User",
     },
@@ -27,27 +31,11 @@ async function main() {
     await prisma.account.create({
       data: {
         userId: user.id,
-        name: "Main Wallet",
-        type: "BANK",
+        ...DEFAULT_WALLET,
         balance: 0,
       },
     });
   }
-
-  const categories = [
-    { name: "Food & Dining", type: "EXPENSE", color: "#f97316" },
-    { name: "Groceries", type: "EXPENSE", color: "#84cc16" },
-    { name: "Transport", type: "EXPENSE", color: "#3b82f6" },
-    { name: "Rent & Utilities", type: "EXPENSE", color: "#a855f7" },
-    { name: "Shopping", type: "EXPENSE", color: "#ec4899" },
-    { name: "Entertainment", type: "EXPENSE", color: "#eab308" },
-    { name: "Health", type: "EXPENSE", color: "#ef4444" },
-    { name: "Education", type: "EXPENSE", color: "#0ea5e9" },
-    { name: "Other Expenses", type: "EXPENSE", color: "#78716c" },
-    { name: "Salary", type: "INCOME", color: "#22c55e" },
-    { name: "Freelance", type: "INCOME", color: "#14b8a6" },
-    { name: "Other Income", type: "INCOME", color: "#64748b" },
-  ] as const;
 
   // Category has no unique constraint, so skip names that already exist
   // to keep the seed safe to re-run.
@@ -62,9 +50,9 @@ async function main() {
   const existingNames = new Set(existingCategories.map((c) => c.name));
 
   await prisma.category.createMany({
-    data: categories
-      .filter((category) => !existingNames.has(category.name))
-      .map((category) => ({ ...category, userId: user.id })),
+    data: DEFAULT_CATEGORIES.filter(
+      (category) => !existingNames.has(category.name)
+    ).map((category) => ({ ...category, userId: user.id })),
   });
 
   console.log("Database seeded successfully");
