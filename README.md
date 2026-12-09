@@ -151,6 +151,7 @@ GEMINI_API_KEY="your-gemini-api-key"
 ```bash
 npx prisma migrate dev   # create the tables
 npx prisma db seed       # demo user, "Main Wallet" account and default categories
+npm run seed:demo        # optional: fill the demo account with ~4 months of sample transactions
 ```
 
 The seed creates the demo user used by **Try the demo**. To use your own account, sign up at `/register`.
@@ -174,15 +175,19 @@ Open http://localhost:3000.
 | `npm start`                            | Serve the production build                                         |
 | `npm run lint`                         | Run ESLint                                                         |
 | `npx prisma migrate dev --name <name>` | Create and apply a migration after changing `prisma/schema.prisma` |
-| `npx prisma db seed`                   | Seed the demo data                                                 |
+| `npx prisma db seed`                   | Create the demo user, wallet and default categories                |
+| `npm run seed:demo`                    | Reset the demo account to ~4 months of sample transactions         |
 | `npx prisma studio`                    | Browse the database                                                |
 
 ---
 
 ## Deployment (Vercel)
 
-1. Add the environment variables above in **Vercel → Settings → Environment Variables**, with `DATABASE_URL` pointing at your hosted database, `NEXTAUTH_URL` set to your site's URL, and a new `NEXTAUTH_SECRET` (not the one you use locally). Without `NEXTAUTH_SECRET`, nobody can log in.
+1. Add the environment variables above in **Vercel → Settings → Environment Variables**, with `DATABASE_URL` pointing at your hosted database, `NEXTAUTH_URL` set to your site's URL, and a new `NEXTAUTH_SECRET` (not the one you use locally). Without `NEXTAUTH_SECRET`, nobody can log in. Also add `CRON_SECRET` (another random value, Production only) for the daily demo reset below.
 2. Deploy. The build command runs `prisma migrate deploy`, so **the database must be reachable during the build**. A `P1001: Can't reach database server` error means Vercel couldn't connect. Check the URL, and whether your database host allows connections from outside.
+3. Run `npx prisma db seed` once against the production database to create the demo user.
+
+**Daily demo reset.** `vercel.json` schedules a [Vercel Cron Job](https://vercel.com/docs/cron-jobs) that calls `GET /api/cron/reset-demo` every day at 03:00 UTC. It resets the shared demo account to fresh sample data (dated relative to that day), so visitors never see what the previous visitor typed. Vercel sends `Authorization: Bearer <CRON_SECRET>` with the request; without a matching `CRON_SECRET` the route answers `401`, so nobody else can trigger it. Cron jobs only run on the production deployment.
 
 ---
 
@@ -253,6 +258,7 @@ lib/
 ├── password.ts         # Argon2id hashing
 ├── safe-redirect.ts    # only allows redirects to pages on this site
 ├── default-data.ts     # default wallet/categories, demo user ID
+├── demo-data.ts        # sample transactions for the demo account (resetDemoData)
 ├── insights.ts         # month-over-month spending stats
 └── prisma.ts           # shared Prisma client
 
@@ -267,7 +273,7 @@ prisma/
 ## Known Limitations
 
 - No rate limiting on login and sign-up yet.
-- The demo account is shared by everyone who uses it, and its data isn't reset automatically.
+- The demo account is shared by everyone who uses it; changes made in it last until the next daily reset.
 - No password reset or email verification yet.
 - Transactions can't be edited or deleted yet.
 - The monthly analytics chart isn't refreshed automatically after adding a transaction.
