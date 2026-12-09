@@ -4,14 +4,28 @@ import {
   ChartNoAxesCombined,
   CircleHelp,
   LayoutDashboard,
-  LogOut,
   ReceiptText,
   Search,
   Settings,
   Wallet,
 } from "lucide-react";
 
+import { LogoutButton } from "@/components/layout/LogoutButton";
 import { NavItem } from "@/components/layout/NavItem";
+
+type SidebarProps = {
+  user: { name?: string | null; email?: string | null };
+};
+
+// "Nuha Najah" -> "NN", "sam@example.com" -> "S"
+function initials(user: SidebarProps["user"]) {
+  const source = user.name?.trim() || user.email || "?";
+  return source
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase())
+    .join("");
+}
 
 const navigation = [
   {
@@ -52,28 +66,26 @@ const secondaryNavigation = [
     href: "/help",
     icon: CircleHelp,
   },
-  {
-    name: "Log Out",
-    href: "/logout",
-    icon: LogOut,
-  },
 ];
 
-export function Sidebar() {
+export function Sidebar({ user }: SidebarProps) {
   return (
     <aside className="flex w-64 shrink-0 flex-col justify-between rounded-r-3xl border-r bg-white p-4 shadow-sm">
       <div>
         <div className="mb-6 flex items-center gap-3 p-3">
-          <img
-            src="/avatar.png"
-            alt="Nouha Najah"
-            className="size-12 rounded-full object-cover"
-          />
+          <div
+            aria-hidden
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-600"
+          >
+            {initials(user)}
+          </div>
 
-          <div>
-            <h3 className="font-semibold text-slate-800">Nouha Najah</h3>
+          <div className="min-w-0">
+            <h3 className="truncate font-semibold text-slate-800">
+              {user.name || "My account"}
+            </h3>
 
-            <p className="text-xs text-slate-500">Software Engineer</p>
+            <p className="truncate text-xs text-slate-500">{user.email}</p>
           </div>
         </div>
 
@@ -106,6 +118,8 @@ export function Sidebar() {
             />
           );
         })}
+
+        <LogoutButton />
       </nav>
     </aside>
   );
