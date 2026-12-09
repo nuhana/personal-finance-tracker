@@ -11,7 +11,9 @@ npm run build            # runs `prisma migrate deploy` then `next build` (needs
 npm start                # serve the production build
 npm run lint             # eslint .
 npx prisma migrate dev --name <name>   # create/apply a migration after editing prisma/schema.prisma
-npx prisma db seed       # runs prisma/seed.ts via tsx (demo user + "Main Wallet" account)
+npx prisma db seed       # runs prisma/seed.ts via tsx (demo user + "Main Wallet" account + default categories)
+npm run seed:demo        # prisma/seed-demo.ts: RESETS the demo user's transactions to ~4 months of sample data, recalculates the balance
+npx dotenv -e .env.production.local -- npm run seed:demo   # same, against production (prints the target DB host first)
 npx prisma studio        # browse the database
 ```
 

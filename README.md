@@ -151,6 +151,7 @@ GEMINI_API_KEY="your-gemini-api-key"
 ```bash
 npx prisma migrate dev   # create the tables
 npx prisma db seed       # demo user, "Main Wallet" account and default categories
+npm run seed:demo        # optional: fill the demo account with ~4 months of sample transactions
 ```
 
 The seed creates the demo user used by **Try the demo**. To use your own account, sign up at `/register`.
@@ -174,7 +175,8 @@ Open http://localhost:3000.
 | `npm start`                            | Serve the production build                                         |
 | `npm run lint`                         | Run ESLint                                                         |
 | `npx prisma migrate dev --name <name>` | Create and apply a migration after changing `prisma/schema.prisma` |
-| `npx prisma db seed`                   | Seed the demo data                                                 |
+| `npx prisma db seed`                   | Create the demo user, wallet and default categories                |
+| `npm run seed:demo`                    | Reset the demo account to ~4 months of sample transactions         |
 | `npx prisma studio`                    | Browse the database                                                |
 
 ---
@@ -267,7 +269,7 @@ prisma/
 ## Known Limitations
 
 - No rate limiting on login and sign-up yet.
-- The demo account is shared by everyone who uses it, and its data isn't reset automatically.
+- The demo account is shared by everyone who uses it. `npm run seed:demo` resets it, but nothing runs it automatically yet.
 - No password reset or email verification yet.
 - Transactions can't be edited or deleted yet.
 - The monthly analytics chart isn't refreshed automatically after adding a transaction.
