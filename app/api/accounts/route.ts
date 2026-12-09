@@ -1,3 +1,4 @@
+import { getCurrentUserId, unauthorized } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 
@@ -6,7 +7,8 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const userId = "cmi5zz74k00007q4skczcm7ad"; // later: get from auth/session
+  const userId = await getCurrentUserId();
+  if (!userId) return unauthorized();
 
   const accounts = await prisma.account.findMany({
     where: { userId },
