@@ -2,6 +2,10 @@
 
 A full-stack personal finance tracker built with Next.js, Prisma and PostgreSQL. You can track your wallet balance, income and expenses, see monthly cash flow, and use two AI features: category suggestions and spending insights. Both are built so the AI can never invent a category or a number.
 
+**Live demo: [personal-finance-tracker-tq3f.vercel.app](https://personal-finance-tracker-tq3f.vercel.app)**
+
+Click **Try the demo** to explore with sample data, no sign-up needed, or create your own account. The demo account is shared and resets every day, so please don't enter personal information.
+
 ---
 
 ## Screenshots
