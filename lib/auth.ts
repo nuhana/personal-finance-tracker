@@ -3,10 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getDummyHash, verifyPassword } from "@/lib/password";
-
-// Created by prisma/seed.ts. It has no password: the only way in is the
-// "demo" provider below.
-export const DEMO_USER_ID = "cmi5zz74k00007q4skczcm7ad";
+import { DEMO_USER_ID } from "@/lib/default-data";
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email()),
