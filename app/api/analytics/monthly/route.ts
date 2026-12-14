@@ -7,6 +7,8 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 type MonthlyAnalytics = {
+  // UTC month, e.g. "2026-12"; lets the client find a specific month.
+  key: string;
   month: string;
   income: number;
   expense: number;
@@ -35,10 +37,13 @@ export async function GET() {
         const monthLabel = transaction.date.toLocaleDateString("en-US", {
           month: "short",
           year: "numeric",
+          // Same UTC month as monthKey, whatever the server's time zone.
+          timeZone: "UTC",
         });
 
         if (!result[monthKey]) {
           result[monthKey] = {
+            key: monthKey,
             month: monthLabel,
             income: 0,
             expense: 0,

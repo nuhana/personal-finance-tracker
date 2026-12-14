@@ -20,6 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+import { formatCompactMoney, formatMoney } from "@/lib/format";
 import { getAnalytics, type MonthlyAnalyticsDto } from "@/lib/api/analytics";
 
 export function MonthlyCashFlowChart() {
@@ -81,22 +82,10 @@ export function MonthlyCashFlowChart() {
                   width={70}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={(value: number) =>
-                    new Intl.NumberFormat("en-DK", {
-                      notation: "compact",
-                      maximumFractionDigits: 1,
-                    }).format(value)
-                  }
+                  tickFormatter={formatCompactMoney}
                 />
 
-                <Tooltip
-                  formatter={(value: number) =>
-                    new Intl.NumberFormat("en-DK", {
-                      style: "currency",
-                      currency: "DKK",
-                    }).format(value)
-                  }
-                />
+                <Tooltip formatter={(value: number) => formatMoney(value)} />
 
                 <Legend />
 
