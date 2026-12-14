@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { getWallet, type WalletDto } from "@/lib/api/wallet";
+import { CURRENCY, formatMoney } from "@/lib/format";
 import {
   Card,
   CardContent,
@@ -10,13 +11,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(value);
-}
 
 export function WalletDetails() {
   const {
@@ -48,8 +42,6 @@ export function WalletDetails() {
     );
   }
 
-  const balance = Number(wallet.balance);
-
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <Card className="lg:col-span-2">
@@ -59,8 +51,8 @@ export function WalletDetails() {
         </CardHeader>
 
         <CardContent>
-          <p className="font-mono text-5xl font-semibold">
-            {formatCurrency(balance)}
+          <p className="font-mono text-4xl font-semibold sm:text-5xl">
+            {formatMoney(wallet.balance)}
           </p>
         </CardContent>
       </Card>
@@ -78,7 +70,7 @@ export function WalletDetails() {
 
           <div className="flex justify-between">
             <span className="text-slate-500">Currency</span>
-            <span className="font-medium">USD</span>
+            <span className="font-medium">{CURRENCY}</span>
           </div>
 
           <div className="flex justify-between">

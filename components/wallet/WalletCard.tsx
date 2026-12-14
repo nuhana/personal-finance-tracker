@@ -2,6 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { getWallet, type WalletDto } from "@/lib/api/wallet";
+import Link from "next/link";
+import { formatMoney } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -44,8 +46,6 @@ export function WalletCard() {
     );
   }
 
-  const balanceNumber = Number(wallet.balance);
-
   return (
     <Card className="rounded-3xl">
       <CardHeader>
@@ -55,12 +55,17 @@ export function WalletCard() {
 
       <CardContent>
         <p className="text-4xl font-semibold font-mono">
-          ${balanceNumber.toFixed(2)}
+          {formatMoney(wallet.balance)}
         </p>
       </CardContent>
 
       <CardFooter className="flex justify-end">
-        <Button variant="outline" size="sm">
+        <Button
+          variant="outline"
+          size="sm"
+          nativeButton={false}
+          render={<Link href="/wallet" />}
+        >
           View details
         </Button>
       </CardFooter>

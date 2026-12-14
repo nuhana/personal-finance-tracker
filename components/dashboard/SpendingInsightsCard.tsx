@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function SpendingInsightsCard() {
@@ -43,7 +44,7 @@ export function SpendingInsightsCard() {
           <>
             <div className="flex items-baseline gap-2">
               <p className="text-2xl font-semibold font-mono">
-                ${data.stats.totalCurrent.toFixed(2)}
+                {formatMoney(data.stats.totalCurrent)}
               </p>
               {change !== null && change !== 0 && (
                 <span
