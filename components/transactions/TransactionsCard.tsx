@@ -8,6 +8,8 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
+import { formatSignedMoney } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { getTransactions, type TransactionDto } from "@/lib/api/transactions";
 
 type Props = {
@@ -70,8 +72,15 @@ export function TransactionsCard({ limit = 5 }: Props) {
             <li key={transaction.id} className="flex justify-between py-3">
               <span>{transaction.category?.name ?? "Uncategorized"}</span>
 
-              <span className="font-mono">
-                ${Number(transaction.amount).toFixed(2)}
+              <span
+                className={cn(
+                  "font-mono",
+                  Number(transaction.amount) > 0
+                    ? "text-emerald-600"
+                    : "text-red-600"
+                )}
+              >
+                {formatSignedMoney(transaction.amount)}
               </span>
             </li>
           ))}

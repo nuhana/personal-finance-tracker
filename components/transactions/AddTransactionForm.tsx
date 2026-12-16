@@ -113,6 +113,7 @@ export function AddTransactionDialog() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["wallet"] });
+      queryClient.invalidateQueries({ queryKey: ["analytics"] });
 
       setOpen(false);
     },

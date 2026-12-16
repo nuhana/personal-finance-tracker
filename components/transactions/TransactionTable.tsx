@@ -5,15 +5,31 @@ import { MoreHorizontal } from "lucide-react";
 
 import { getTransactions, type TransactionDto } from "@/lib/api/transactions";
 import { Button } from "@/components/ui/button";
+import { formatDate, formatSignedMoney } from "@/lib/format";
 
-function formatAmount(amount: number) {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(amount);
+export type TransactionFilter = {
+  // Matched against the note and category name, case-insensitive.
+  search?: string;
+  type?: "" | "INCOME" | "EXPENSE";
+};
+
+function matches(transaction: TransactionDto, filter: TransactionFilter) {
+  const amount = Number(transaction.amount);
+  if (filter.type === "INCOME" && amount <= 0) return false;
+  if (filter.type === "EXPENSE" && amount > 0) return false;
+
+  const query = filter.search?.trim().toLowerCase();
+  if (!query) return true;
+  return [transaction.note, transaction.category?.name].some((text) =>
+    text?.toLowerCase().includes(query)
+  );
 }
 
-export function TransactionTable() {
+export function TransactionTable({
+  filter = {},
+}: {
+  filter?: TransactionFilter;
+}) {
   const {
     data: transactions = [],
     isLoading,
@@ -51,6 +67,18 @@ export function TransactionTable() {
     );
   }
 
+  const visibleTransactions = transactions.filter((t) => matches(t, filter));
+
+  if (visibleTransactions.length === 0) {
+    return (
+      <div className="rounded-2xl border bg-white p-10 text-center">
+        <p className="text-sm text-slate-500">
+          No transactions match your search.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
       <div className="overflow-x-auto">
@@ -67,7 +95,7 @@ export function TransactionTable() {
           </thead>
 
           <tbody className="divide-y divide-slate-100">
-            {transactions.map((transaction) => {
+            {visibleTransactions.map((transaction) => {
               const amount = Number(transaction.amount);
               const isIncome = amount > 0;
 
@@ -77,11 +105,7 @@ export function TransactionTable() {
                   className="transition-colors hover:bg-slate-50"
                 >
                   <td className="whitespace-nowrap px-6 py-4 text-slate-500">
-                    {new Date(transaction.date).toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}
+                    {formatDate(transaction.date)}
                   </td>
 
                   <td className="px-6 py-4">
@@ -119,7 +143,7 @@ export function TransactionTable() {
                         : "whitespace-nowrap px-6 py-4 text-right font-mono font-medium text-red-600"
                     }
                   >
-                    {formatAmount(amount)}
+                    {formatSignedMoney(amount)}
                   </td>
 
                   <td className="px-6 py-4 text-right">

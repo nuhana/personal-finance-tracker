@@ -1,4 +1,7 @@
 export type MonthlyAnalyticsDto = {
+  // UTC month, e.g. "2026-12".
+  key: string;
+  // Display label, e.g. "Dec 2026".
   month: string;
   income: number;
   expense: number;
